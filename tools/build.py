@@ -328,6 +328,48 @@ def stamp_service_worker(root):
     return version
 
 
+def load_previous(out_path):
+    """The recipes of the last build, or [] when there isn't a readable one."""
+    try:
+        with open(out_path, encoding="utf-8") as fh:
+            return json.load(fh).get("recipes", [])
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def assign_ids(recipes, previous):
+    """Give every recipe a permanent number, so a higher id means added later.
+
+    A slug seen in the last build keeps its id. A slug that's new but whose
+    ingredients and steps match a recipe that just disappeared is a rename, and
+    inherits that id. Anything else is genuinely new and takes the next number,
+    in title order when several arrive at once. Ids are never reused.
+
+    Returns {new title: old title} for the renames it found.
+    """
+    old_by_slug = {r["slug"]: r for r in previous if "id" in r}
+    body = lambda r: json.dumps([r.get("shopping"), r.get("steps")], sort_keys=True)  # noqa: E731
+    current_slugs = {r["slug"] for r in recipes}
+    gone = {}
+    for r in previous:
+        if "id" in r and r["slug"] not in current_slugs and (r.get("shopping") or r.get("steps")):
+            gone.setdefault(body(r), []).append(r)
+
+    next_id = max((r["id"] for r in old_by_slug.values()), default=0) + 1
+    renames = {}
+    for r in sorted(recipes, key=lambda r: r["title"].lower()):
+        old = old_by_slug.get(r["slug"])
+        if old is None and (r["shopping"] or r["steps"]) and gone.get(body(r)):
+            old = gone[body(r)].pop(0)
+            renames[r["title"]] = old["title"]
+        if old is not None:
+            r["id"] = old["id"]
+        else:
+            r["id"] = next_id
+            next_id += 1
+    return renames
+
+
 def unchanged(bundle, out_path):
     """True when the only difference from the file on disk is the timestamp."""
     if not os.path.exists(out_path):
@@ -341,7 +383,7 @@ def unchanged(bundle, out_path):
     return strip(previous) == strip(bundle)
 
 
-def write_commit_message(bundle, out_path, root):
+def write_commit_message(bundle, out_path, root, renames=None):
     """Diff against the last build so sync.ps1 can commit something meaningful."""
     def names(titles, limit=4):
         titles = sorted(titles)
@@ -358,20 +400,29 @@ def write_commit_message(bundle, out_path, root):
             previous = {}
 
     current = {r["slug"]: r for r in bundle["recipes"]}
-    added = [current[s]["title"] for s in current.keys() - previous.keys()]
-    removed = [previous[s]["title"] for s in previous.keys() - current.keys()]
+    renames = renames or {}
+    renamed = ["%s → %s" % (old, new) for new, old in renames.items()]
+    added = [current[s]["title"] for s in current.keys() - previous.keys()
+             if current[s]["title"] not in renames]
+    removed = [previous[s]["title"] for s in previous.keys() - current.keys()
+               if previous[s]["title"] not in renames.values()]
     changed = [current[s]["title"] for s in current.keys() & previous.keys()
                if {k: v for k, v in current[s].items() if k != "id"}
                != {k: v for k, v in previous[s].items() if k != "id"}]
 
-    if added and not removed and not changed:
+    if renamed and not added and not removed and not changed:
+        subject = "Rename %d recipe%s%s" % (len(renamed), "" if len(renamed) == 1 else "s",
+                                            names(renamed))
+    elif added and not removed and not changed and not renamed:
         subject = "Add %d recipe%s%s" % (len(added), "" if len(added) == 1 else "s",
                                          names(added))
-    elif changed and not added and not removed:
+    elif changed and not added and not removed and not renamed:
         subject = "Update %d recipe%s%s" % (len(changed), "" if len(changed) == 1 else "s",
                                             names(changed))
-    elif added or removed or changed:
+    elif added or removed or changed or renamed:
         parts = []
+        if renamed:
+            parts.append("%d renamed" % len(renamed))
         if added:
             parts.append("%d added" % len(added))
         if changed:
@@ -383,7 +434,8 @@ def write_commit_message(bundle, out_path, root):
         subject = "Rebuild site (no recipe changes)"
 
     body = []
-    for label, titles in (("Added", added), ("Updated", changed), ("Removed", removed)):
+    for label, titles in (("Added", added), ("Renamed", renamed), ("Updated", changed),
+                          ("Removed", removed)):
         for title in sorted(titles):
             body.append("%s: %s" % (label, title))
 
@@ -421,8 +473,7 @@ def build(vault, out_path, root, check_only=False):
                 recipes.append(parsed)
 
     recipes.sort(key=lambda r: r["title"].lower())
-    for i, r in enumerate(recipes, 1):
-        r["id"] = i                                        # stable ticket number
+    renames = assign_ids(recipes, load_previous(out_path))  # permanent; newest is highest
 
     by_title = {r["title"]: r["slug"] for r in recipes}
     unresolved = set()
@@ -477,7 +528,7 @@ def build(vault, out_path, root, check_only=False):
         print("--check: nothing written")
         return bundle
 
-    write_commit_message(bundle, out_path, root)
+    write_commit_message(bundle, out_path, root, renames)
 
     # `generated` moves on every run, so comparing the whole file would make
     # each build look like a change and defeat sync.ps1's no-op check. Only

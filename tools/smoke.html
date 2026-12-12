@@ -92,8 +92,10 @@ function report() {
        d.getElementById("results-title").textContent.toLowerCase() === "japanese",
        d.getElementById("results-title").textContent);
     ok("filter lands in the hash", w.location.hash.includes("cuisine=japanese"), w.location.hash);
-    ok("japanese returns 3", d.querySelectorAll(".stub").length === 3,
-       d.querySelectorAll(".stub").length + " results");
+    // The chip's count ignores its own dimension, so it's the bundle's japanese total.
+    const japanese = Number(d.querySelector('.chip[data-value="japanese"] .chip-n').textContent);
+    ok("japanese list matches its chip count", japanese > 0 && d.querySelectorAll(".stub").length === japanese,
+       d.querySelectorAll(".stub").length + " of " + japanese);
 
     const q = d.getElementById("q");
     q.value = "miso";
@@ -108,6 +110,22 @@ function report() {
     const total = Number(d.getElementById("brand-count").textContent);
     ok("clear all restores everything", total > 0 && d.querySelectorAll(".stub").length === total,
        d.querySelectorAll(".stub").length + " of " + total);
+
+    const ids = () => [...d.querySelectorAll(".stub-no")].map((n) => Number(n.textContent));
+    const titles = () => [...d.querySelectorAll(".stub-title")].map((n) => n.textContent);
+    const first = ids();
+    ok("list opens newest first", first.every((v, i) => !i || first[i - 1] > v),
+       first.slice(0, 4).join(", "));
+    d.querySelector('[data-sort="az"]').click();
+    await wait(300);
+    const az = titles();
+    ok("A–Z orders by title",
+       az.every((t, i) => !i || az[i - 1].localeCompare(t, undefined, { sensitivity: "base" }) <= 0),
+       az.slice(0, 3).join(" / "));
+    ok("A–Z lands in the hash", w.location.hash.includes("sort=az"), w.location.hash);
+    d.querySelector('[data-sort="new"]').click();
+    await wait(300);
+    ok("newest drops out of the hash", !w.location.hash.includes("sort="), w.location.hash);
 
     d.getElementById("shuffle").click();
     await wait(1800);

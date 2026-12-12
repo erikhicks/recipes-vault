@@ -114,6 +114,19 @@ Two deliberate liberties:
   `ai written` tag already says it, and it made every card read the same. Only
   the display copy is affected — the vault keeps the sentence.
 
+### Recipe numbers
+
+Each recipe's ticket number (`No. 093`) is permanent and counts up in the order
+recipes were added, which is what the list's default **Newest** order sorts on
+(**A–Z** is the other option, carried in the hash as `sort=az`). `build.py`
+reads the previous `data/recipes.json` and keeps every slug's number; a renamed
+note whose ingredients and steps are unchanged keeps its number too, and shows
+up as a rename in the commit message. Anything else gets the next number, and
+numbers are never reused, so don't hand-edit the `id` fields in the bundle.
+
+The existing numbers were backfilled once by replaying the bundle's git history
+(the initial import ordered by each note's creation time in the vault).
+
 ### Scaling
 
 The servings stepper multiplies **only the leading number** of each amount.

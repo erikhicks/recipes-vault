@@ -29,7 +29,12 @@ let SLUG_OF_TITLE = new Map();
 let SPRITE_IDS = new Set();
 let listScroll = 0;
 
-const state = { q: "", filters: new Map(), servings: new Map() };
+// sort: "new" (highest id first — ids are permanent, so that's newest) or "az".
+const state = { q: "", filters: new Map(), servings: new Map(), sort: "new" };
+const SORTS = {
+  new: (a, b) => b.id - a.id,
+  az: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }),
+};
 
 /* ============================== utilities ============================== */
 
@@ -224,7 +229,7 @@ function matches(recipe) {
     .every((token) => recipe._hay.includes(token));
 }
 
-const filtered = () => DATA.recipes.filter(matches);
+const filtered = () => DATA.recipes.filter(matches).sort(SORTS[state.sort]);
 
 function activeCount() {
   let n = 0;
@@ -239,6 +244,7 @@ function readHash() {
   const [path, query = ""] = raw.split("?");
   const params = new URLSearchParams(query);
   state.q = params.get("q") || "";
+  state.sort = SORTS[params.get("sort")] ? params.get("sort") : "new";
   state.filters = new Map();
   for (const { key } of GROUPS) {
     const value = params.get(key);
@@ -254,6 +260,7 @@ function hashFor(path) {
     const values = state.filters.get(key);
     if (values && values.size) params.set(key, [...values].join(","));
   }
+  if (state.sort !== "new") params.set("sort", state.sort);   // newest is the default
   const query = params.toString();
   return "#" + path + (query ? "?" + query : "");
 }
@@ -355,6 +362,10 @@ function renderList() {
   const note = el("hub-note");
   note.hidden = !(hub && hub.notes);
   if (hub && hub.notes) note.textContent = hub.notes;
+
+  for (const button of document.querySelectorAll("[data-sort]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.sort === state.sort));
+  }
 
   el("empty").hidden = results.length > 0;
   el("results").innerHTML = results.map((r) => `
@@ -652,6 +663,9 @@ function onFilterChip(button) {
 document.addEventListener("click", (event) => {
   const chip = event.target.closest(".chip[data-group]");
   if (chip) { onFilterChip(chip); return; }
+
+  const sort = event.target.closest("[data-sort]");
+  if (sort) { state.sort = sort.dataset.sort; go("/", true); return; }
 
   const jump = event.target.closest("[data-jump]");
   if (jump) {

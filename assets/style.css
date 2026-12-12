@@ -282,6 +282,8 @@ a { color: inherit; }
   color: var(--text-mute);
 }
 
+.sort { display: flex; gap: 0.3rem; margin-top: 0.85rem; }
+
 .hub-note {
   max-width: var(--measure);
   margin-bottom: 1.75rem; padding: 0.9rem 1.1rem;

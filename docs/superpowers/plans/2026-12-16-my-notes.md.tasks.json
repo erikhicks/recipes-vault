@@ -1,0 +1,50 @@
+{
+  "planPath": "docs/superpowers/plans/2026-12-16-my-notes.md",
+  "tasks": [
+    {
+      "id": 0,
+      "subject": "Task 1: Parse `## My Notes` in build.py",
+      "status": "pending",
+      "description": "**Goal:** Each recipe in the bundle carries a parsed, sorted `notes` array, and `--check` warns about undated entries.\n\n**Files:**\n- Modify: `tools/build.py` (regex block near line 45; `parse_recipe` ~226-292; `build()` warning loop ~515)\n- Create: `tools/test_notes.py`\n- Regenerate: `data/recipes.json`, `sw.js` (via `py tools/build.py`)\n\n**Acceptance Criteria:**\n- [ ] `parse_notes` handles `—`/`–`/`-`/`:` separators, continuation lines, undated bullets, stray text, `---`, and invalid dates (kept as undated text)\n- [ ] Output sorted newest first, undated last in source order\n- [ ] `My Notes` never appears in `extras`; every recipe has a `notes` key\n- [ ] `py tools/build.py --check` prints `  undated notes: <titles>` when any exist\n\n**Verify:** `py -m unittest discover -s tools -p \"test_*.py\" -v` → all `ParseNotesTest` tests OK\n\n```json:metadata\n{\"files\": [\"tools/build.py\", \"tools/test_notes.py\", \"data/recipes.json\", \"sw.js\"], \"verifyCommand\": \"py -m unittest discover -s tools -p \\\"test_*.py\\\" -v\", \"acceptanceCriteria\": [\"`parse_notes` handles `\\u2014`/`\\u2013`/`-`/`:` separators, continuation lines, undated bullets, stray text, `---`, and invalid dates (kept as undated text)\", \"Output sorted newest first, undated last in source order\", \"`My Notes` never appears in `extras`; every recipe has a `notes` key\", \"`py tools/build.py --check` prints `  undated notes: <titles>` when any exist\"], \"modelTier\": \"standard\"}\n```"
+    },
+    {
+      "id": 1,
+      "subject": "Task 2: `tools/note.py` writer",
+      "status": "pending",
+      "description": "**Goal:** `py tools/note.py <recipe> <text>` inserts a dated entry under `## My Notes` in the matching vault note.\n\n**Files:**\n- Create: `tools/note.py`\n- Modify: `tools/test_notes.py` (add `NoteWriterTest`)\n\n**Acceptance Criteria:**\n- [ ] Creates `## My Notes` immediately before `## Shopping List`, or at the end when there is none\n- [ ] Prepends to an existing section as its first bullet\n- [ ] Preserves CRLF; nothing else in the file changes\n- [ ] Ambiguous or missing match: lists candidates on stderr, exit code 1, file untouched\n- [ ] Only notes whose first line is a tag line with a `type/` tag are candidates\n\n**Verify:** `py -m unittest discover -s tools -p \"test_*.py\" -v` → all tests OK\n\n```json:metadata\n{\"files\": [\"tools/note.py\", \"tools/test_notes.py\"], \"verifyCommand\": \"py -m unittest discover -s tools -p \\\"test_*.py\\\" -v\", \"acceptanceCriteria\": [\"Creates `## My Notes` immediately before `## Shopping List`, or at the end when there is none\", \"Prepends to an existing section as its first bullet\", \"Preserves CRLF; nothing else in the file changes\", \"Ambiguous or missing match: lists candidates on stderr, exit code 1, file untouched\", \"Only notes whose first line is a tag line with a `type/` tag are candidates\"], \"modelTier\": \"standard\"}\n```",
+      "blockedBy": [
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "subject": "Task 3: Render notes on the site",
+      "status": "pending",
+      "description": "**Goal:** Notes appear as a red-ruled annotation under the summary and at the top of cook mode, are searchable, and list cards show a note count.\n\n**Files:**\n- Modify: `assets/app.js` (`buildIndex` ~210, `stubTags` ~334, `renderRecipe` template ~500, `openCook` ~575)\n- Modify: `assets/style.css` (after `.ticket-sum` ~415; after `.stub-sum` ~342)\n- Modify: `tools/smoke.html` (before the service-worker check)\n- Regenerate: `sw.js` via `py tools/build.py`\n\n**Acceptance Criteria:**\n- [ ] `.notes` renders after `.ticket-sum` and before the shopping list; absent when `notes` is empty\n- [ ] Cook mode shows the same block above \"Mise en place\"\n- [ ] Searching a word that only appears in a note finds the recipe\n- [ ] Stubs with notes show `N note(s)` in `--thermal`\n- [ ] `tools/smoke.html` reports 0 failed, with the notes check either passing or showing `SKIP notes`\n\n**Verify:** serve with `py -m http.server 8765`, open `http://127.0.0.1:8765/tools/smoke.html` → `0 failed of N`\n\n```json:metadata\n{\"files\": [\"assets/app.js\", \"assets/style.css\", \"tools/smoke.html\", \"sw.js\"], \"verifyCommand\": \"open http://127.0.0.1:8765/tools/smoke.html -> 0 failed\", \"acceptanceCriteria\": [\"`.notes` renders after `.ticket-sum` and before the shopping list; absent when `notes` is empty\", \"Cook mode shows the same block above \\\"Mise en place\\\"\", \"Searching a word that only appears in a note finds the recipe\", \"Stubs with notes show `N note(s)` in `--thermal`\", \"`tools/smoke.html` reports 0 failed, with the notes check either passing or showing `SKIP notes`\"], \"modelTier\": \"standard\"}\n```",
+      "blockedBy": [
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "subject": "Task 4: Document it",
+      "status": "pending",
+      "description": "**Goal:** README explains the `## My Notes` format and `tools/note.py`; a memory records that \"add a note to X\" means `note.py` then sync.\n\n**Files:**\n- Modify: `README.md` (new `### My notes` under `## How it fits together`, after `### Parsing`; add `tools/note.py` and `tools/test_notes.py` to the file table)\n- Create: `C:\\Users\\erik\\.claude\\projects\\C--Users-erik-projects-recipes\\memory\\adding-recipe-notes.md` and its line in `MEMORY.md`\n\n**Acceptance Criteria:**\n- [ ] README shows the vault format, the `note.py` command, and the test command\n- [ ] Memory file exists with frontmatter and is indexed in `MEMORY.md`\n\n**Verify:** `grep -n \"My notes\\|note.py\\|test_notes\" README.md` → hits in the new section and file table\n\n```json:metadata\n{\"files\": [\"README.md\"], \"verifyCommand\": \"grep -n \\\"My notes\\\\|note.py\\\\|test_notes\\\" README.md\", \"acceptanceCriteria\": [\"README shows the vault format, the `note.py` command, and the test command\", \"Memory file exists with frontmatter and is indexed in `MEMORY.md`\"], \"modelTier\": \"mechanical\"}\n```",
+      "blockedBy": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "subject": "Task 5: First note — Grilled Tandoori Chicken",
+      "status": "pending",
+      "description": "**Goal:** The tandoori note is in the vault and live on the site.\n\n**Files:**\n- Modify (vault): `Grilled Tandoori Chicken.md` via `tools/note.py`\n- Regenerate: `data/recipes.json` via `sync.ps1`\n\n**Acceptance Criteria:**\n- [ ] Vault note has `## My Notes` just above `## Shopping List` with `- 2026-12-16 — The marinade and the raita can both be halved and there's still enough for the recipe.`\n- [ ] `sync.ps1` commits `Update 1 recipe: Grilled Tandoori Chicken` and pushes\n- [ ] Smoke test shows the notes checks passing (no SKIP)\n\n**Verify:** `py -c \"import json;print([r['notes'] for r in json.load(open('data/recipes.json',encoding='utf-8'))['recipes'] if r['slug']=='grilled-tandoori-chicken'])\"` → the one dated note\n\n```json:metadata\n{\"files\": [\"data/recipes.json\"], \"verifyCommand\": \"check notes for grilled-tandoori-chicken in data/recipes.json\", \"acceptanceCriteria\": [\"Vault note has `## My Notes` just above `## Shopping List` with `- 2026-12-16 \\u2014 The marinade and the raita can both be halved and there's still enough for the recipe.`\", \"`sync.ps1` commits `Update 1 recipe: Grilled Tandoori Chicken` and pushes\", \"Smoke test shows the notes checks passing (no SKIP)\"], \"modelTier\": \"mechanical\"}\n```",
+      "blockedBy": [
+        1,
+        2
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-16T20:13:42-08:00"
+}

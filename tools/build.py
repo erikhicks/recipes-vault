@@ -59,6 +59,8 @@ BOILERPLATE_RE = re.compile(
     r"^An AI-generated recipe \(Claude, not clipped from the web\)\.\s*", re.I)
 TABLEROW_RE = re.compile(r"^\|(.+)\|\s*$")
 YIELD_RANGE_RE = re.compile(NUM + r"\s*(?:-|\u2013|to)\s*(\d+)")
+NOTE_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\b\s*(?:[\u2014\u2013:-]\s*)?(.*)$")
+NOTE_BULLET_RE = re.compile(r"^[-*]\s+(.*)$")
 
 
 def slugify(text):
@@ -223,6 +225,35 @@ def parse_pairs(lines):
     return out
 
 
+def parse_notes(lines):
+    """## My Notes -> [{date, md}], newest first, undated entries last.
+
+    A top-level bullet starts an entry; an indented line continues it. A bullet
+    that opens with a valid ISO date is dated, with the separator stripped.
+    Anything else in the section is kept as an undated entry, never dropped.
+    """
+    entries = []
+    for line in lines:
+        if not line.strip() or line.strip() == "---":
+            continue
+        bullet = NOTE_BULLET_RE.match(line)
+        if line[:1].isspace() and entries:
+            entries[-1][1].append(line.strip())
+            continue
+        text = (bullet.group(1) if bullet else line).strip()
+        date, m = None, NOTE_DATE_RE.match(text)
+        if m:
+            try:
+                datetime.date.fromisoformat(m.group(1))
+                date, text = m.group(1), m.group(2).strip()
+            except ValueError:
+                pass
+        entries.append((date, [text]))
+    notes = [{"date": d, "md": "\n".join(parts)} for d, parts in entries]
+    dated = sorted((n for n in notes if n["date"]), key=lambda n: n["date"], reverse=True)
+    return dated + [n for n in notes if not n["date"]]
+
+
 def parse_recipe(path, vault):
     rel = os.path.relpath(path, vault).replace("\\", "/")
     raw = open(path, encoding="utf-8").read().replace("\r\n", "\n")
@@ -238,7 +269,7 @@ def parse_recipe(path, vault):
     title = os.path.splitext(os.path.basename(path))[0]
     folder = os.path.dirname(rel)
 
-    summary, times, shopping, steps, pairs, extras = "", {}, [], [], [], []
+    summary, times, shopping, steps, pairs, notes, extras = "", {}, [], [], [], [], []
     for heading, body in split_sections(lines):
         body = trim(list(body))
         key = (heading or "").strip().lower()
@@ -260,6 +291,8 @@ def parse_recipe(path, vault):
             steps = parse_steps(body)
         elif key == "pairs well with":
             pairs = parse_pairs(body)
+        elif key == "my notes":
+            notes = parse_notes(body)
         elif heading:
             md = "\n".join(x for x in body if x.strip() != "---").strip()
             if md:
@@ -287,6 +320,7 @@ def parse_recipe(path, vault):
         "shopping": shopping,
         "steps": steps,
         "pairs": pairs,
+        "notes": notes,
         "extras": extras,
         "links": sorted({m.group(1).strip() for m in WIKILINK_RE.finditer(raw)}),
     }
@@ -516,6 +550,8 @@ def build(vault, out_path, root, check_only=False):
         ("no ingredients", [r["title"] for r in recipes if not r["shopping"]]),
         ("no steps", [r["title"] for r in recipes if not r["steps"]]),
         ("no summary", [r["title"] for r in recipes if not r["summary"]]),
+        ("undated notes", [r["title"] for r in recipes
+                           if any(n["date"] is None for n in r["notes"])]),
     ):
         if missing:
             print("  %s: %s" % (label, ", ".join(missing)))

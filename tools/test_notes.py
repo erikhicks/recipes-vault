@@ -2,6 +2,8 @@
 
     py -m unittest discover -s tools -p "test_*.py" -v
 """
+import contextlib
+import io
 import os
 import sys
 import unittest
@@ -44,6 +46,10 @@ class ParseNotesTest(unittest.TestCase):
 
     def test_empty_section(self):
         self.assertEqual(build.parse_notes(["", "---", ""]), [])
+
+    def test_date_only_bullet_with_continuation_has_no_leading_newline(self):
+        self.assertEqual(build.parse_notes(["- 2026-12-16", "  continued"]),
+                         [{"date": "2026-12-16", "md": "continued"}])
 
 
 class ParseRecipeNotesTest(unittest.TestCase):
@@ -118,18 +124,34 @@ class NoteWriterTest(unittest.TestCase):
             for name in ("A Stew.md", "B Stew.md"):
                 with open(os.path.join(vault, name), "w", encoding="utf-8") as fh:
                     fh.write(RECIPE)
-            self.assertEqual(note.main(["stew", "text", "--vault", vault]), 1)
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(note.main(["stew", "text", "--vault", vault]), 1)
             for name in ("A Stew.md", "B Stew.md"):
                 with open(os.path.join(vault, name), encoding="utf-8") as fh:
                     self.assertEqual(fh.read(), RECIPE)
+
+    def test_main_rejects_empty_text(self):
+        with tempfile.TemporaryDirectory() as vault:
+            path = os.path.join(vault, "A Stew.md")
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(RECIPE)
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as ctx:
+                    note.main(["a stew", "   ", "--vault", vault])
+            self.assertEqual(ctx.exception.code, 2)
+            with open(path, encoding="utf-8", newline="") as fh:
+                self.assertEqual(fh.read(), RECIPE)
 
     def test_main_writes_dated_entry(self):
         with tempfile.TemporaryDirectory() as vault:
             path = os.path.join(vault, "A Stew.md")
             with open(path, "w", encoding="utf-8", newline="") as fh:
                 fh.write(RECIPE)
-            self.assertEqual(note.main(["a stew", "Halve it.", "--date", "2026-12-16",
-                                        "--vault", vault]), 0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(note.main(["a stew", "Halve it.", "--date", "2026-12-16",
+                                            "--vault", vault]), 0)
             with open(path, encoding="utf-8", newline="") as fh:
                 self.assertIn("## My Notes\n\n- 2026-12-16 — Halve it.\n", fh.read())
 

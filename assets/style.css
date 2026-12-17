@@ -432,6 +432,8 @@ a { color: inherit; }
 }
 .note-text { font: 400 var(--t-lg)/1.5 var(--body); color: var(--text); }
 .cook-inner > .notes { margin: 0 0 1.75rem; }
+.cook-inner .note-text { font-size: 1.2rem; }
+.cook-inner .note-date { font-size: var(--t-xs); }
 
 /* Flex rather than grid so a wrapped last cell stretches to fill the row
    instead of leaving an empty box. */

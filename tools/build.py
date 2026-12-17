@@ -249,7 +249,7 @@ def parse_notes(lines):
             except ValueError:
                 pass
         entries.append((date, [text]))
-    notes = [{"date": d, "md": "\n".join(parts)} for d, parts in entries]
+    notes = [{"date": d, "md": "\n".join(p for p in parts if p)} for d, parts in entries]
     dated = sorted((n for n in notes if n["date"]), key=lambda n: n["date"], reverse=True)
     return dated + [n for n in notes if not n["date"]]
 

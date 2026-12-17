@@ -86,6 +86,9 @@ def main(argv=None):
                     default=datetime.date.today())
     ap.add_argument("--vault")
     args = ap.parse_args(argv)
+    text = " ".join(args.text.split())
+    if not text:
+        ap.error("text is empty")
 
     vault = args.vault or envfile.require(
         "RECIPE_VAULT", "it should point at the Recipes folder in your vault",
@@ -99,7 +102,7 @@ def main(argv=None):
               ":\n  " + "\n  ".join(hits) if hits else ""), file=sys.stderr)
         return 1
 
-    entry = "- %s \u2014 %s" % (args.date.isoformat(), " ".join(args.text.split()))
+    entry = "- %s \u2014 %s" % (args.date.isoformat(), text)
     path = notes[title]
     with open(path, encoding="utf-8", newline="") as fh:
         raw = fh.read()

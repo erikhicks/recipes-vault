@@ -59,5 +59,80 @@ class ParseRecipeNotesTest(unittest.TestCase):
         self.assertEqual([x["heading"] for x in r["extras"]], ["Notes"])
 
 
+import tempfile  # noqa: E402
+
+import note  # noqa: E402
+
+RECIPE = ("#type/main #cuisine/indian\nSummary line.\n\n**Total time:** 1 hr\n\n"
+          "## Shopping List\n- [ ] 1 chicken\n\n## Instructions\n1. Cook it.\n")
+
+
+class NoteWriterTest(unittest.TestCase):
+    def test_creates_section_before_shopping_list(self):
+        out = note.add_entry(RECIPE, "- 2026-12-16 — Halve it.")
+        self.assertIn("**Total time:** 1 hr\n\n## My Notes\n\n- 2026-12-16 — Halve it.\n\n"
+                      "## Shopping List\n", out)
+        self.assertEqual(out.replace("## My Notes\n\n- 2026-12-16 — Halve it.\n\n", ""), RECIPE)
+
+    def test_appends_section_when_no_shopping_list(self):
+        out = note.add_entry("#type/main\nJust text.\n", "- 2026-12-16 — x")
+        self.assertEqual(out, "#type/main\nJust text.\n\n## My Notes\n\n- 2026-12-16 — x\n")
+
+    def test_prepends_to_existing_section(self):
+        src = "#type/main\n\n## My Notes\n- 2026-01-01 — old\n\n## Shopping List\n- [ ] a\n"
+        out = note.add_entry(src, "- 2026-12-16 — new")
+        self.assertIn("## My Notes\n\n- 2026-12-16 — new\n- 2026-01-01 — old\n\n## Shopping", out)
+
+    def test_fills_empty_existing_section(self):
+        src = "#type/main\n\n## My Notes\n\n## Shopping List\n- [ ] a\n"
+        out = note.add_entry(src, "- 2026-12-16 — new")
+        self.assertIn("## My Notes\n\n- 2026-12-16 — new\n\n## Shopping List", out)
+
+    def test_preserves_crlf(self):
+        out = note.add_entry(RECIPE.replace("\n", "\r\n"), "- 2026-12-16 — x")
+        self.assertNotIn("\n", out.replace("\r\n", ""))
+        self.assertIn("\r\n## My Notes\r\n\r\n- 2026-12-16 — x\r\n", out)
+
+    def test_find_recipe(self):
+        with tempfile.TemporaryDirectory() as vault:
+            os.makedirs(os.path.join(vault, "Keto"))
+            for rel, body in [("Grilled Tandoori Chicken.md", RECIPE),
+                              ("Keto/Tandoori Chicken Thighs.md", RECIPE),
+                              ("Tandoori Ideas.md", "just a scratch note\n")]:
+                with open(os.path.join(vault, rel), "w", encoding="utf-8") as fh:
+                    fh.write(body)
+            notes = note.recipe_notes(vault)
+            self.assertEqual(sorted(notes), ["Grilled Tandoori Chicken", "Tandoori Chicken Thighs"])
+            self.assertEqual(note.find_recipe("grilled tandoori", notes), "Grilled Tandoori Chicken")
+            self.assertEqual(note.find_recipe("TANDOORI CHICKEN THIGHS", notes),
+                             "Tandoori Chicken Thighs")
+            with self.assertRaises(LookupError) as ctx:
+                note.find_recipe("tandoori", notes)
+            self.assertEqual(ctx.exception.args[0],
+                             ["Grilled Tandoori Chicken", "Tandoori Chicken Thighs"])
+            with self.assertRaises(LookupError):
+                note.find_recipe("lasagne", notes)
+
+    def test_main_ambiguous_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as vault:
+            for name in ("A Stew.md", "B Stew.md"):
+                with open(os.path.join(vault, name), "w", encoding="utf-8") as fh:
+                    fh.write(RECIPE)
+            self.assertEqual(note.main(["stew", "text", "--vault", vault]), 1)
+            for name in ("A Stew.md", "B Stew.md"):
+                with open(os.path.join(vault, name), encoding="utf-8") as fh:
+                    self.assertEqual(fh.read(), RECIPE)
+
+    def test_main_writes_dated_entry(self):
+        with tempfile.TemporaryDirectory() as vault:
+            path = os.path.join(vault, "A Stew.md")
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(RECIPE)
+            self.assertEqual(note.main(["a stew", "Halve it.", "--date", "2026-12-16",
+                                        "--vault", vault]), 0)
+            with open(path, encoding="utf-8", newline="") as fh:
+                self.assertIn("## My Notes\n\n- 2026-12-16 — Halve it.\n", fh.read())
+
+
 if __name__ == "__main__":
     unittest.main()

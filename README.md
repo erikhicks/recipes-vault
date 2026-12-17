@@ -83,6 +83,8 @@ sw.js                 service worker; VERSION is stamped by build.py
 tools/build.py        vault -> JSON
 tools/envfile.py      tiny .env reader (no dependency needed)
 tools/sync.ps1        build, commit, push
+tools/note.py         add a dated My Notes entry to a vault note
+tools/test_notes.py   unittest for the notes parser and note.py
 tools/smoke.html      browser smoke test
 tools/make_icons.py   rebuild the sprite (needs ICON_SOURCE; rarely run)
 tools/make_pwa_icons.py  rebuild the app icons (only if the palette changes)
@@ -113,6 +115,34 @@ Two deliberate liberties:
   is dropped from summaries.** All 50 Med-Keto notes open with it, the
   `ai written` tag already says it, and it made every card read the same. Only
   the display copy is affected — the vault keeps the sentence.
+
+### My notes
+
+Your own comments go under `## My Notes` in the vault note, one dated bullet
+each; an indented line continues the entry above it:
+
+```markdown
+## My Notes
+- 2026-12-16 — Marinade and raita both halve fine.
+```
+
+They render under the summary (and at the top of cook mode) as a red-ruled
+annotation, newest first, are searchable, and add an `N notes` marker to the
+list card. Undated bullets still publish; `build.py` lists them. A clipping's
+own `## Notes` is unrelated and publishes as an ordinary section.
+
+From a terminal (or by asking Claude):
+
+```powershell
+py tools\note.py "grilled tandoori" "Marinade and raita both halve fine."
+.\tools\sync.ps1
+```
+
+`note.py` matches the file name (exact, else a unique substring), adds today's
+entry at the top of the section — creating it just above `## Shopping List` if
+needed — and writes nothing if the match is ambiguous. `--date` backdates.
+
+Tests for the parser and the writer: `py -m unittest discover -s tools -p "test_*.py"`.
 
 ### Recipe numbers
 

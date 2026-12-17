@@ -213,6 +213,7 @@ function buildIndex(recipes) {
     for (const g of r.shopping) for (const it of g.items) parts.push(it.name);
     for (const g of r.steps) for (const s of g.steps) parts.push(s.name, s.text);
     for (const x of r.extras) parts.push(x.heading, x.md);
+    for (const n of r.notes || []) parts.push(n.md);
     r._hay = parts.join("  ").toLowerCase();
   }
 }
@@ -337,7 +338,19 @@ function stubTags(r) {
   for (const v of r.facets.course || []) bits.push(icon("course-" + v) + escapeHTML(v));
   for (const v of r.facets.protein || []) bits.push(icon("protein-" + v) + escapeHTML(label(v)));
   if ((r.facets.method || []).includes("quick")) bits.push("quick");
+  const n = (r.notes || []).length;
+  if (n) bits.push(`<b class="stub-notes">${n} ${n === 1 ? "note" : "notes"}</b>`);
   return bits.map((b) => `<span>${b}</span>`).join("");
+}
+
+function notesHTML(r) {
+  const notes = r.notes || [];
+  if (!notes.length) return "";
+  return `<aside class="notes" aria-label="My notes">${notes.map((n) => `
+    <div class="note">
+      ${n.date ? `<time class="note-date" datetime="${n.date}">${n.date}</time>` : ""}
+      <p class="note-text">${n.md.split("\n").map(inline).join("<br>")}</p>
+    </div>`).join("")}</aside>`;
 }
 
 function renderList() {
@@ -498,6 +511,7 @@ function renderRecipe(slug) {
       <h1 class="ticket-title">${escapeHTML(r.title)}</h1>
       <div class="ticket-tags">${chips}</div>
       ${r.summary ? `<p class="ticket-sum">${escapeHTML(r.summary)}</p>` : ""}
+      ${notesHTML(r)}
       ${stats ? `<div class="stats">${stats}</div>` : ""}
       <div class="ticket-tools">
         ${r.steps.length ? `<button class="btn btn-solid" data-cook="1">${icon("cook")}Cook mode</button>` : ""}
@@ -573,6 +587,7 @@ async function openCook(slug) {
       <span class="cook-progress" id="cook-progress">${cookProgress(slug, total)}</span>
     </div>
     <div class="cook-inner">
+      ${notesHTML(r)}
       ${r.shopping.length ? `<section class="section">
         <h2 class="section-name">${icon("basket")}Mise en place</h2>
         ${ingredientsHTML(r, factor, done)}</section>` : ""}

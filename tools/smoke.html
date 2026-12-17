@@ -132,6 +132,38 @@ function report() {
     await wait(1800);
     ok("shuffle opens a recipe", /#\/r\/.+/.test(w.location.hash), w.location.hash);
 
+    const bundle = await (await fetch("../data/recipes.json")).json();
+    const noted = bundle.recipes.find((r) => r.notes && r.notes.length);
+    if (!noted) {
+      ok("SKIP notes — no recipe has ## My Notes yet", true);
+    } else {
+      w.location.hash = "#/r/" + noted.slug;
+      await wait(500);
+      d = f.contentDocument;
+      const block = d.querySelector(".ticket .notes");
+      const after = (a, b) => !a || !b || !!(a.compareDocumentPosition(b) & 4);
+      ok("notes render", !!block, noted.title);
+      ok("notes sit between summary and shopping list",
+         block && after(d.querySelector(".ticket-sum"), block) && after(block, d.querySelector(".shop")));
+      const dates = [...(block ? block.querySelectorAll(".note-date") : [])].map((n) => n.textContent.trim());
+      ok("notes newest first", dates.every((v, i) => !i || dates[i - 1] >= v), dates.join(", "));
+      const word = noted.notes[0].md.toLowerCase().match(/[a-z]+/g)
+        .sort((a, b) => b.length - a.length)[0];
+      w.location.hash = "#/";
+      await wait(400);
+      const box = d.getElementById("q");
+      box.value = word;
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      await wait(300);
+      ok("a word from a note finds the recipe",
+         !!d.querySelector(`.stub-link[href="#/r/${noted.slug}"]`), word);
+      ok("noted recipe's card shows the note marker",
+         !!d.querySelector(`.stub-link[href="#/r/${noted.slug}"] .stub-notes`));
+      box.value = "";
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      await wait(200);
+    }
+
     ok("service worker registers",
        (await w.navigator.serviceWorker.getRegistrations()).length > 0);
   } catch (error) {

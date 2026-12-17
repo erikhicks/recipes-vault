@@ -340,6 +340,7 @@ a { color: inherit; }
   line-clamp: 2;
   overflow: hidden;
 }
+.stub-tags .stub-notes { font-weight: 500; color: var(--thermal); }
 
 .empty { padding: 4rem 0; max-width: var(--measure); }
 .empty-line {
@@ -413,6 +414,24 @@ a { color: inherit; }
   color: var(--text-dim);
   font-size: var(--t-lg);
 }
+
+/* My Notes: the owner's pen on the printed ticket. A thermal rule and
+   mono dates tie it to the ticket; body type says it isn't the printer. */
+.notes {
+  max-width: var(--measure);
+  margin: -0.75rem 0 1.75rem;
+  padding: 0.15rem 0 0.15rem 0.95rem;
+  border-left: 2px solid var(--thermal);
+}
+.note + .note { margin-top: 0.7rem; }
+.note-date {
+  display: block;
+  font: 500 var(--t-2xs)/1.5 var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--thermal);
+}
+.note-text { font: 400 var(--t-lg)/1.5 var(--body); color: var(--text); }
+.cook-inner > .notes { margin: 0 0 1.75rem; }
 
 /* Flex rather than grid so a wrapped last cell stretches to fill the row
    instead of leaving an empty box. */

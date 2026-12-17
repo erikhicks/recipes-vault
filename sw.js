@@ -5,7 +5,7 @@
    VERSION is rewritten by tools/build.py from a hash of the shell files, so
    deploying changed CSS or JS retires the old cache on its own. */
 
-const VERSION = "64bc8dd83d01";
+const VERSION = "540eaeb17f02";
 const SHELL = `shell-${VERSION}`;
 const DATA = "data-v1";
 

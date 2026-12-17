@@ -27,6 +27,31 @@ single source of truth and the site never writes.
 - Blank lines and `---` are ignored. Any other text in the section that isn't
   under a bullet becomes an undated entry and gets the same warning.
 
+## Adding notes from the command line
+
+`tools/note.py` adds one entry. It is used directly or by Claude from the CLI,
+and is stdlib only:
+
+```
+py tools/note.py <recipe> <text> [--date YYYY-MM-DD] [--vault PATH]
+```
+
+- **Vault:** resolved the same way as in `build.py` (`--vault`, then
+  `RECIPE_VAULT` from the environment, then `.env`).
+- **Recipe:** only notes with a `type/` tag count, the same rule `build.py`
+  uses. The script tries a case-insensitive exact match on the note's file
+  name first, then a substring that matches exactly one note. Zero matches or
+  several: print the candidates, exit non-zero, write nothing.
+- **Entry:** the line is `- YYYY-MM-DD — <text>`, with today's date unless
+  `--date` is given, inserted as the first bullet under `## My Notes`.
+- **New section:** if `## My Notes` doesn't exist, it is created immediately
+  before `## Shopping List`, or at the end of the note if there's no shopping
+  list.
+- **File handling:** the file's existing line endings are preserved and
+  nothing else in the note changes.
+- **Output:** prints the note path and the line it added. It does not build,
+  commit or push; `sync.ps1` publishes.
+
 ## Bundle
 
 Each recipe gets `notes: [{ "date": "2026-12-16" | null, "md": "..." }]`,
@@ -63,6 +88,12 @@ aren't affected: rename detection compares ingredients and steps only.
   appears after the summary in date order, and searching a word from a note
   finds the recipe. If no recipe has notes yet, it reports a visible `SKIP`
   rather than passing silently.
+
+- `note.py`: the self-test also covers it, against a temp vault. Cases:
+  - creating the section before the shopping list
+  - prepending to an existing section
+  - preserving CRLF line endings
+  - an ambiguous match writing nothing
 
 ## Docs
 

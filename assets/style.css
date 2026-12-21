@@ -554,6 +554,40 @@ a { color: inherit; }
 .ing[aria-pressed="true"] .ing-name::after { opacity: 0.4; }
 .ing[aria-pressed="true"] .ing-amt { color: var(--text-mute); }
 
+/* --- Dough calculator: receipt rows over a grid of selects --- */
+
+.dough-results { max-width: 34rem; }
+.dough-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline; gap: 0 0.5rem;
+  padding: 0.3rem 0;
+  font: 400 var(--t-lg)/1.5 var(--body);
+}
+.dough-row .ing-amt { font-size: var(--t-lg); }
+.dough-row small { font-size: var(--t-sm); color: var(--text-mute); }
+.dough-note {
+  margin-top: 0.6rem;
+  font: 400 var(--t-xs)/1.6 var(--mono);
+  color: var(--text-dim);
+}
+.dough-count { width: max-content; margin: 1.35rem 0; }
+.dough-count .scaler-btn { width: 2.75rem; height: 2.75rem; }
+/* No max-width here: auto-fill counts columns against it even on a phone,
+   which forces the whole page wider than the screen. */
+.dough-fields {
+  display: grid; gap: 0.9rem 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(8.25rem, 100%), 1fr));
+}
+.dough-field { min-width: 0; }
+.dough-field select {
+  width: 100%; height: 2.75rem; margin-top: 0.35rem; padding: 0 0.25rem;
+  border: 1px solid var(--rule); border-radius: 0;
+  background: var(--surface-2); color: var(--text);
+  font: 400 1rem/1 var(--body);   /* under 16px, iOS zooms the page on focus */
+  cursor: pointer;
+}
+.dough-field select:disabled { color: var(--text-mute); cursor: default; opacity: 1; }
+
 /* --- Method: stamped numerals --- */
 
 .steps { counter-reset: step; max-width: var(--measure); }
@@ -762,7 +796,7 @@ a { color: inherit; }
   body { background: #fff; color: var(--text); }
 
   .rail, .filters, .back, .cook, .spin, .skip,
-  .ticket-tools, .cook-hint, .prose details { display: none !important; }
+  .ticket-tools, .cook-hint, .dough-count, .dough-fields, .prose details { display: none !important; }
   .print-only { display: block; }
 
   .shell { display: block; max-width: none; padding: 0; }

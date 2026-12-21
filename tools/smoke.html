@@ -164,6 +164,35 @@ function report() {
       await wait(200);
     }
 
+    // Expected grams come from running the vault note's own dataviewjs code.
+    w.location.hash = "#/r/pizza-dough-calculator";
+    await wait(500);
+    const grams = () => [...d.querySelectorAll("[data-result] .ing-amt")].map((n) => n.textContent).join(" / ");
+    const pick = (key, value) => {
+      const s = d.querySelector(`[data-dough="${key}"]`);
+      s.value = value;
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    ok("dough calculator defaults", grams() === "165 g / 96 g / 4 g / 0.066 g", grams());
+    for (let i = 0; i < 3; i++) d.querySelector('[data-dough-step="1"]').click();
+    ok("dough scales to four pizzas", grams() === "658 g / 382 g / 14 g / 0.235 g", grams());
+    for (let i = 0; i < 3; i++) d.querySelector('[data-dough-step="-1"]').click();
+    pick("proofType", "Cold");
+    ok("cold proof changes the yeast", grams() === "165 g / 96 g / 4 g / 0.207 g", grams());
+    ok("cold proof locks length and temperature",
+       d.querySelector('[data-dough="proofLength"]').disabled && d.querySelector('[data-dough="proofTemp"]').disabled);
+    pick("proofType", "Room");
+    pick("pizzaType", "Detroit");
+    ok("style resets hydration into range", d.querySelector('[data-dough="hydration"]').value === "70",
+       d.querySelector('[data-dough="hydration"]').value);
+    ok("obsidian code block is gone", !d.querySelector(".prose details"));
+    f.style.width = "360px";
+    await wait(300);
+    const page = d.documentElement;
+    ok("calculator fits a phone", page.scrollWidth <= page.clientWidth,
+       page.scrollWidth + " in " + page.clientWidth);
+    f.style.width = "";
+
     ok("service worker registers",
        (await w.navigator.serviceWorker.getRegistrations()).length > 0);
   } catch (error) {

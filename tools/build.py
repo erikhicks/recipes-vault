@@ -338,7 +338,7 @@ def parse_cuisine_hub(path):
     return {"slug": name.lower(), "name": name, "notes": " ".join(notes).strip()}
 
 
-SHELL_FILES = ["index.html", "assets/style.css", "assets/app.js",
+SHELL_FILES = ["index.html", "assets/style.css", "assets/app.js", "assets/dough.js",
                "assets/fonts.css", "assets/icons.svg", "manifest.webmanifest"]
 
 

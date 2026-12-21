@@ -76,6 +76,7 @@ worker registration. Worth a look after touching `app.js`.
 index.html            markup shell
 assets/style.css      all styling, both themes
 assets/app.js         the whole app: routing, search, filters, cook mode
+assets/dough.js       the pizza dough calculator
 assets/icons.svg      one sprite of the hand-drawn icons
 data/recipes.json     generated — the only thing that changes most commits
 sw.js                 service worker; VERSION is stamped by build.py
@@ -143,6 +144,14 @@ entry at the top of the section — creating it just above `## Shopping List` if
 needed — and writes nothing if the match is ambiguous. `--date` backdates.
 
 Tests for the parser and the writer: `py -m unittest discover -s tools -p "test_*.py"`.
+
+### Pizza dough calculator
+
+The vault note runs its calculator from a `dataviewjs` block. The site never
+executes code from notes, so `assets/dough.js` is a hand port, swapped in for
+that block on the `pizza-dough-calculator` page. The formula therefore lives in
+both places: change one, change the other, then update the expected grams in
+`tools/smoke.html`.
 
 ### Recipe numbers
 

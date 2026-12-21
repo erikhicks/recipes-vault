@@ -2,8 +2,12 @@
    Everything below runs from the hash: #/ for the list, #/r/<slug> for a
    recipe, with filters carried in the query so any view can be linked. */
 
+import { mountDough } from "./dough.js";
+
 const DATA_URL = "data/recipes.json";
 const SPRITE_URL = "assets/icons.svg";
+// This note's dataviewjs block is replaced by the native port in dough.js.
+const DOUGH_SLUG = "pizza-dough-calculator";
 
 const GROUPS = [
   { key: "cuisine", label: "Cuisine" },
@@ -498,10 +502,13 @@ function renderRecipe(slug) {
              <div class="pair-n">Not in the collection yet</div></div>`).join("")}</div>
     </section>` : "";
 
+  const isDough = slug === DOUGH_SLUG;
+  const prose = (md) => markdown(isDough
+    ? md.replace(/^```dataviewjs\n[\s\S]*?^```$/m, "") : md);
   const extras = r.extras.map((x) => `
     <section class="section">
       <h2 class="section-name">${escapeHTML(x.heading)}</h2>
-      <div class="prose">${markdown(x.md)}</div>
+      <div class="prose">${prose(x.md)}</div>
     </section>`).join("");
 
   view.innerHTML = `
@@ -519,6 +526,11 @@ function renderRecipe(slug) {
         <button class="btn btn-ghost" data-share="1">${icon("share")}<span class="share-label">Share</span></button>
         ${scaler}
       </div>
+
+      ${isDough ? `<section class="section">
+        <h2 class="section-name">${icon("list")}Your dough</h2>
+        <div id="dough"></div>
+      </section>` : ""}
 
       ${r.shopping.length ? `<section class="section">
         <h2 class="section-name">${icon("basket")}Shopping list</h2>
@@ -538,6 +550,7 @@ function renderRecipe(slug) {
         From ${escapeHTML(r.folder ? r.folder + "/" : "")}${escapeHTML(r.title)}.md
       </div>
     </div>`;
+  if (isDough) mountDough(el("dough"));
 }
 
 /* ============================== cook mode ============================== */

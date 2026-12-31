@@ -387,6 +387,18 @@ a { color: inherit; }
   }
 }
 
+/* Bleeds to the ticket's edges, so the torn top bites into the picture. The
+   drawings are 2:1 with the subject in the middle 4:3; phones crop the sides
+   rather than shrink it. */
+.ticket-art {
+  --pad: clamp(1.1rem, 4vw, 2.75rem);
+  display: block;
+  width: calc(100% + 2 * var(--pad)); max-width: none; height: auto;
+  margin: -2.25rem calc(-1 * var(--pad)) 1.75rem;
+  aspect-ratio: 2 / 1; object-fit: cover;
+}
+@media (max-width: 44rem) { .ticket-art { aspect-ratio: 3 / 2; margin-bottom: 1.4rem; } }
+
 .ticket-no {
   display: flex; align-items: center; gap: 0.6rem;
   font: 400 var(--t-2xs)/1 var(--mono);
@@ -796,7 +808,7 @@ a { color: inherit; }
   body { background: #fff; color: var(--text); }
 
   .rail, .filters, .back, .cook, .spin, .skip,
-  .ticket-tools, .cook-hint, .dough-count, .dough-fields, .prose details { display: none !important; }
+  .ticket-art, .ticket-tools, .cook-hint, .dough-count, .dough-fields, .prose details { display: none !important; }
   .print-only { display: block; }
 
   .shell { display: block; max-width: none; padding: 0; }

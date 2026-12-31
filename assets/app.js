@@ -447,6 +447,24 @@ function stepsHTML(r, done) {
   }).join("");
 }
 
+const artURL = (r) => `assets/art/${r.slug}.svg?v=${r.art}`;
+
+/* Drawings live in their own cache, outside the versioned shell, so a CSS
+   deploy doesn't re-download them all. URLs carry a content hash: fetch the
+   ones we lack, drop the ones the bundle no longer mentions. */
+async function syncArt() {
+  if (!("caches" in window) || !navigator.onLine) return;
+  try {
+    const cache = await caches.open("art-v1");
+    const want = new Set(DATA.recipes.filter((r) => r.art)
+      .map((r) => new URL(artURL(r), location.href).href));
+    for (const { url } of await cache.keys()) {
+      if (!want.delete(url)) await cache.delete(url);
+    }
+    for (const url of want) await cache.add(url).catch(() => {});
+  } catch { /* private mode or no quota: art still loads from the network */ }
+}
+
 function renderRecipe(slug) {
   const r = BY_SLUG.get(slug);
   if (!r) { go("/", true); return; }
@@ -514,6 +532,7 @@ function renderRecipe(slug) {
   view.innerHTML = `
     <a class="back" href="${hashFor("/")}">← All recipes</a>
     <div class="ticket">
+      ${r.art ? `<img class="ticket-art" src="${artURL(r)}" alt="" width="720" height="360" decoding="sync">` : ""}
       <div class="ticket-no">No. ${String(r.id).padStart(3, "0")}</div>
       <h1 class="ticket-title">${escapeHTML(r.title)}</h1>
       <div class="ticket-tags">${chips}</div>
@@ -853,6 +872,7 @@ async function boot() {
   el("brand-count").textContent = String(DATA.count).padStart(3, "0");
 
   render();
+  syncArt();
 }
 
 boot().catch((error) => {

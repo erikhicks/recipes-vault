@@ -164,6 +164,26 @@ function report() {
       await wait(200);
     }
 
+    const drawn = bundle.recipes.find((r) => r.art);
+    if (drawn) {
+      w.location.hash = "#/r/" + drawn.slug;
+      await wait(700);
+      d = f.contentDocument;
+      const art = d.querySelector(".ticket-art");
+      ok("drawing loads", art && art.complete && art.naturalWidth > 0, drawn.title);
+      f.style.width = "360px";
+      await wait(300);
+      ok("drawing fits a phone", d.documentElement.scrollWidth <= d.documentElement.clientWidth);
+      f.style.width = "";
+      const kept = await (await w.caches.open("art-v1")).keys();
+      const count = bundle.recipes.filter((r) => r.art).length;
+      ok("every drawing is cached for offline", kept.length === count, kept.length + " of " + count);
+      w.location.hash = "#/r/teriyaki-chicken";
+      await wait(400);
+      ok("undrawn recipe keeps the plain ticket", !d.querySelector(".ticket-art")
+        || !!bundle.recipes.find((r) => r.slug === "teriyaki-chicken").art);
+    }
+
     // Expected grams come from running the vault note's own dataviewjs code.
     w.location.hash = "#/r/pizza-dough-calculator";
     await wait(500);

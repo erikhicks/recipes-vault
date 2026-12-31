@@ -362,6 +362,25 @@ def stamp_service_worker(root):
     return version
 
 
+def attach_art(recipes, root):
+    """Point recipes at their drawing in assets/art, if there is one.
+
+    The value is a content hash the app puts in the URL, so a redrawn file is
+    a new URL to every cache. Returns drawings that match no recipe, which is
+    what a renamed note leaves behind.
+    """
+    art_dir = os.path.join(root, "assets", "art")
+    if not os.path.isdir(art_dir):
+        return []
+    files = {os.path.splitext(f)[0]: f for f in os.listdir(art_dir) if f.endswith(".svg")}
+    for r in recipes:
+        fn = files.pop(r["slug"], None)
+        if fn:
+            with open(os.path.join(art_dir, fn), "rb") as fh:
+                r["art"] = hashlib.sha256(fh.read()).hexdigest()[:8]
+    return sorted(files.values())
+
+
 def load_previous(out_path):
     """The recipes of the last build, or [] when there isn't a readable one."""
     try:
@@ -509,6 +528,8 @@ def build(vault, out_path, root, check_only=False):
     recipes.sort(key=lambda r: r["title"].lower())
     renames = assign_ids(recipes, load_previous(out_path))  # permanent; newest is highest
 
+    orphan_art = attach_art(recipes, root)
+
     by_title = {r["title"]: r["slug"] for r in recipes}
     unresolved = set()
     for r in recipes:
@@ -557,6 +578,8 @@ def build(vault, out_path, root, check_only=False):
             print("  %s: %s" % (label, ", ".join(missing)))
     if unresolved:
         print("  pairing links with no matching note: " + "; ".join(sorted(unresolved)))
+    if orphan_art:
+        print("  art with no matching recipe: " + ", ".join(orphan_art))
     for fn, why in skipped:
         print("  skipped %s (%s)" % (fn, why))
 

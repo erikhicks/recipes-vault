@@ -78,6 +78,7 @@ assets/style.css      all styling, both themes
 assets/app.js         the whole app: routing, search, filters, cook mode
 assets/dough.js       the pizza dough calculator
 assets/icons.svg      one sprite of the hand-drawn icons
+assets/art/           recipe drawings, one <slug>.svg each; optional per recipe
 data/recipes.json     generated — the only thing that changes most commits
 sw.js                 service worker; VERSION is stamped by build.py
 .env.example          template for the local paths; copy to .env
@@ -85,6 +86,7 @@ tools/build.py        vault -> JSON
 tools/envfile.py      tiny .env reader (no dependency needed)
 tools/sync.ps1        build, commit, push
 tools/note.py         add a dated My Notes entry to a vault note
+tools/draw_art.py     redraws everything in assets/art
 tools/test_notes.py   unittest for the notes parser and note.py
 tools/smoke.html      browser smoke test
 tools/make_icons.py   rebuild the sprite (needs ICON_SOURCE; rarely run)
@@ -178,9 +180,17 @@ it's obvious what the app touched. Recipes whose yield isn't a number
 
 Kitchen expo ticket: condensed caps, monospace quantities, thermal-print red,
 and receipt-style dot leaders running from each ingredient to its amount. The
-vault has no photography, so type and taxonomy carry the whole design. The
+vault has no photography, so type and taxonomy carry most of the design. The
 hand-drawn icons are the counterweight — a human hand against a machine-printed
 ticket.
+
+**Illustrations** sit across the top of a recipe's ticket when
+`assets/art/<slug>.svg` exists; a recipe without one gets the plain ticket.
+`tools/draw_art.py` generates them, and `build.py` records a content hash per
+drawing, which goes in its URL. The app keeps them in their own offline cache,
+so a deploy only downloads drawings that changed. Renaming a recipe orphans its
+drawing: `build.py` reports that, and the fix is to rename it in `draw_art.py`,
+re-run, and delete the old file.
 
 Two themes: `ink` (default) and `paper`, toggled in the header and remembered.
 
